@@ -252,7 +252,7 @@
       <li><b>Read:</b> click any part or connector for what it is and what it does.</li>
       <li><b>Go inside:</b> double-click the installed CPU to open the chip, then a core to see its ALU, instruction logic and caches.</li>
       <li><b>Run the bus:</b> click the copper traces between the CPU and memory and press <i>Run fetch–execute</i> to step through the cycle.</li>
-      <li><b>Assessed labs:</b> enrol with your name and registration number, then work through five auto-marked labs; 60% unlocks the next, each lab closes at its deadline, and you can stop and resume. The lecturer tab exports marks.</li>
+      <li><b>Assessed labs:</b> enrol with your name and registration number, then work through five auto-marked labs and a final project; 60% unlocks the next, each lab closes at its deadline, and you can stop and resume. The lecturer tab exports marks.</li>
       <li><b>Menu:</b> the left panel lists everything by topic — build steps, parts to open, simulators (blue) and labs — plus a self-test per topic.</li>
       <li><b>Performance and arithmetic:</b> the CPU has the Amdahl / CPI / SPEC lab; the ALU inside a core has two's complement, multiplication, division, IEEE 754 and number-system converters.</li>
       <li><b>I/O and the OS:</b> click the chipset for programmed / interrupt-driven / DMA transfers animated on the bus; click the CPU or a memory module for the scheduler and paging labs.</li>
@@ -2358,11 +2358,11 @@ function doPost(e) {
   }
   /* ---------- Menu: everything a student can do, by topic ---------- */
   const MENU = [
-    { title: 'Assessed labs', sub: 'enrol · 5 labs · auto-marked', items: [{ id: 'btn-labs', label: 'Open my labs', sim: true, act: () => TASKS.openLabs() }] },
+    { title: 'Assessed labs', sub: 'enrol · 5 labs + project · auto-marked', items: [{ id: 'btn-labs', label: 'Open my labs', sim: true, act: () => TASKS.openLabs() }] },
     { title: 'Build the computer', items: [
       { id: 'mode-guided', label: 'Guided build', act: () => { state.mode = 'guided'; state.step = STEPS.findIndex(st => st.cable ? !cables[st.cable] : !installed.has(partForStep(st))); if (state.step < 0) state.step = STEPS.length; refreshUI(); } },
       { id: 'mode-sandbox', label: 'Sandbox', act: () => { state.mode = 'sandbox'; refreshUI(); } },
-      { id: 'btn-build', label: 'Assemble all', act: () => { if (labBuildMode) { toast('Not available during Lab 1'); return; } if (state.level !== 'system') setLevel('system'); buildAll(); toast('Assembled'); } },
+      { id: 'btn-build', label: 'Assemble all', act: () => { if (labBuildMode) { toast('Not available during an assessed build'); return; } if (state.level !== 'system') setLevel('system'); buildAll(); toast('Assembled'); } },
       { id: 'btn-strip', label: 'Disassemble', act: () => { if (state.level !== 'system') setLevel('system'); disassembleAll(); } },
       { id: 'btn-labels', label: 'Labels', act: () => { state.labels = !state.labels; $('btn-labels').classList.toggle('on', state.labels); } },
       { id: 'btn-camera', label: 'Reset view', act: () => { closeLab(); if (state.level === 'system') controls.reset(); else setLevel('system'); } },
@@ -2431,7 +2431,7 @@ function doPost(e) {
   const PASS = 60;
   // Last moment to submit each lab, East Africa Time. After it the lab is closed for good: no starting, resuming or
   // submitting, the score already earned stands, and the next lab opens even if this one was not passed.
-  const DEADLINES = { 1: '2026-11-24T23:59:59+03:00', 2: '2026-12-01T23:59:59+03:00', 3: '2026-12-08T23:59:59+03:00', 4: '2026-12-15T23:59:59+03:00', 5: '2026-12-22T23:59:59+03:00' };
+  const DEADLINES = { 1: '2026-11-24T23:59:59+03:00', 2: '2026-12-01T23:59:59+03:00', 3: '2026-12-08T23:59:59+03:00', 4: '2026-12-15T23:59:59+03:00', 5: '2026-12-22T23:59:59+03:00', 6: '2026-12-23T23:59:59+03:00' };
   // Deadlines follow the web server's clock, so changing the device's date does not reopen a lab.
   let clockOffset = 0;
   const syncClock = () => fetch(location.href, { method: 'HEAD', cache: 'no-store' }).then(r => { const t = Date.parse(r.headers.get('Date')); if (t) clockOffset = t - Date.now(); }).catch(() => {});
@@ -2457,6 +2457,44 @@ function doPost(e) {
     ['bus', 'The copper lines carrying address, data and control signals between CPU and memory.'], ['vrm', 'Convert +12 V into the ~1 V the processor runs on.'], ['battery', 'Keeps the real-time clock and firmware settings while unplugged.'], ['fpanel', 'Pins for the case power button, reset and LEDs.']
   ];
   const NAME_OF = pid => (PARTS.K[pid] ? PARTS.K[pid].title : pid);
+
+  /* CAT 6 project: a parts catalogue (prices in KSh, watts = typical maximum draw) and the briefs students spec for. */
+  const DRIVES = [{ id: 'sata256', name: '256 GB SATA SSD', gb: 256, mbs: 550, kind: 'SSD', price: 3500 }, { id: 'nvme512', name: '512 GB NVMe SSD', gb: 512, mbs: 3500, kind: 'SSD', price: 6000 }, { id: 'nvme1t', name: '1 TB NVMe SSD', gb: 1000, mbs: 3500, kind: 'SSD', price: 10000 }, { id: 'hdd1t', name: '1 TB hard disk', gb: 1000, mbs: 150, kind: 'HDD', price: 5000 }, { id: 'hdd2t', name: '2 TB hard disk', gb: 2000, mbs: 150, kind: 'HDD', price: 7500 }];
+  const CATALOGUE = [
+    { key: 'cpu', label: 'Processor', items: [{ id: 'i3', name: 'Intel Core i3', cores: 4, ghz: 3.6, socket: 'LGA1700', watts: 65, price: 14000 }, { id: 'i5', name: 'Intel Core i5', cores: 6, ghz: 4.4, socket: 'LGA1700', watts: 65, price: 24000 }, { id: 'r5', name: 'AMD Ryzen 5', cores: 6, ghz: 4.6, socket: 'AM5', watts: 65, price: 26000 }, { id: 'r7', name: 'AMD Ryzen 7', cores: 8, ghz: 4.5, socket: 'AM5', watts: 105, price: 42000 }] },
+    { key: 'board', label: 'Motherboard', items: [{ id: 'b660', name: 'B660 board', socket: 'LGA1700', ramType: 'DDR4', price: 12000 }, { id: 'b760', name: 'B760 board', socket: 'LGA1700', ramType: 'DDR5', price: 17000 }, { id: 'a620', name: 'A620 board', socket: 'AM5', ramType: 'DDR5', price: 14000 }] },
+    { key: 'ram', label: 'Memory (RAM)', items: [{ id: 'd4-8', name: '8 GB DDR4', gb: 8, ramType: 'DDR4', price: 3500 }, { id: 'd4-16', name: '16 GB DDR4', gb: 16, ramType: 'DDR4', price: 6500 }, { id: 'd5-16', name: '16 GB DDR5', gb: 16, ramType: 'DDR5', price: 8500 }, { id: 'd5-32', name: '32 GB DDR5', gb: 32, ramType: 'DDR5', price: 15000 }] },
+    { key: 'drive1', label: 'Main drive', items: DRIVES },
+    { key: 'drive2', label: 'Second drive', optional: true, items: DRIVES },
+    { key: 'gpu', label: 'Graphics card', optional: true, items: [{ id: 'gtx1650', name: 'GTX 1650', watts: 75, price: 22000 }, { id: 'rtx3060', name: 'RTX 3060', watts: 170, price: 38000 }] },
+    { key: 'psu', label: 'Power supply', items: [{ id: 'p300', name: '300 W', rating: 300, price: 4000 }, { id: 'p450', name: '450 W', rating: 450, price: 6000 }, { id: 'p650', name: '650 W', rating: 650, price: 9000 }] }
+  ];
+  // Everyone does the same project; only the numbers differ. VARIANT gives how many values each number can take.
+  const VARIANT = { a: 61, b: 61, n: 16, cpi: 4, par: 4, budget: 21, file: 20, ram: 2, storage: 4 };
+  const VARIANTS = Object.values(VARIANT).reduce((x, y) => x * y, 1);
+  const fnv = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
+  // A registration number like C025-01-0861/2025 gives serial 0861. Serial and attempt are packed into one number and
+  // scrambled by multiplying by a number coprime to VARIANTS (a one-to-one mapping; about 0.618 of VARIANTS so neighbouring
+  // serials land far apart), so for one programme and intake two students, or two attempts, never get the same set of numbers.
+  function variantSeed(reg, attempt) {
+    const m = reg.replace(/\s+/g, '').match(/^(.*?)(\d{1,4})\/(\d+)$/);
+    if (!m) return fnv(reg + '#' + attempt) % VARIANTS;
+    return ((parseInt(m[2], 10) + 10000 * (attempt - 1)) * 1978113799 + fnv(m[1] + m[3])) % VARIANTS;
+  }
+  const unpackVariant = seed => { const v = {}; let x = seed; for (const [k, n] of Object.entries(VARIANT)) { v[k] = x % n; x = Math.floor(x / n); } return v; };
+  const ksh = n => 'KSh ' + n.toLocaleString('en-GB');
+  const partLabel = (key, x) => ({ cpu: `${x.name} · ${x.cores} cores · ${x.ghz} GHz · ${x.socket} · ${x.watts} W`, board: `${x.name} · ${x.socket} socket · ${x.ramType}`, drive1: `${x.name} · ${x.mbs} MB/s`, drive2: `${x.name} · ${x.mbs} MB/s`, gpu: `${x.name} · ${x.watts} W`, psu: `${x.name} rating` }[key] || x.name) + ' · ' + ksh(x.price);
+  const specParts = spec => Object.fromEntries(CATALOGUE.map(c => [c.key, c.items.find(x => x.id === (spec || {})[c.key]) || null]));
+  const specCost = P => Object.values(P).reduce((t, x) => t + (x ? x.price : 0), 0);
+  const specDraw = P => (P.cpu ? P.cpu.watts : 0) + (P.gpu ? P.gpu.watts : 0) + 50;
+  const specChecks = (B, P) => { const gb = P.drive1.gb + (P.drive2 ? P.drive2.gb : 0); return [
+    { ok: P.cpu.socket === P.board.socket, text: `Processor socket ${P.cpu.socket}, motherboard socket ${P.board.socket}.` },
+    { ok: P.ram.ramType === P.board.ramType, text: `RAM is ${P.ram.ramType}, the motherboard takes ${P.board.ramType}.` },
+    { ok: specDraw(P) <= P.psu.rating, text: `Total draw ${specDraw(P)} W on a ${P.psu.rating} W power supply.` },
+    { ok: specCost(P) <= B.budget, text: `Cost ${ksh(specCost(P))} against a budget of ${ksh(B.budget)}.` },
+    { ok: P.ram.gb >= B.ram, text: `${P.ram.gb} GB of RAM; the brief needs ${B.ram} GB.` },
+    { ok: gb >= B.storage, text: `${gb} GB of storage; the brief needs ${B.storage} GB.` },
+  ]; };
 
   const LABS5 = [
     { id: 1, title: 'Lab 1 — Assemble the computer', ch: 'Structure', objective: 'Install every part and cable in the correct real-world order. 5 marks per item placed (70), up to 30 for doing them in the right sequence.',
@@ -2509,6 +2547,30 @@ function doPost(e) {
         items.push({ type: 'text', marks: 12, prompt: `Convert ${hx(hexv, 2)}₁₆ to decimal.`, answer: String(hexv), explain: `${hx(hexv, 2)} = ${hexv >> 4} × 16 + ${hexv & 15} = ${hexv}.` });
         items.push({ type: 'text', marks: 14, prompt: `Paging with 1 KB pages. Process page table: page 0 → frame ${frames[0]}, page 1 → frame ${frames[1]}, page 2 → frame ${frames[2]}, page 3 → frame ${frames[3]}.\nWhat physical address (decimal) does logical address ${pg * 1024 + off} map to?`, answer: String(frames[pg] * 1024 + off), explain: `${pg * 1024 + off} = page ${pg}, offset ${off}; frame ${frames[pg]} × 1024 + ${off} = ${frames[pg] * 1024 + off}.` });
         return items;
+      } },
+    { id: 6, always: true, unique: true, title: 'Lab 6 — Project: spec and build a computer', ch: 'Final project', objective: 'Spec a computer for the department C programming lab within budget, check the parts work together, calculate how it performs, assemble it, then follow a line of C down to IAS instructions. Everyone has the same project with their own numbers. Open now.',
+      build: (r, seed) => {
+        const v = unpackVariant(seed), file = 'the backup of student C projects';
+        const brief = { ram: [8, 16][v.ram], storage: [250, 500, 1000, 1500][v.storage], budget: 1000 * (50 + v.budget) };
+        const F = 4 + v.file, N = 5 + v.n, cpi = [1.2, 1.5, 2, 2.5][v.cpi], par = [60, 70, 80, 90][v.par];
+        const a = 20 + v.a, b = 20 + v.b, c = a + b;
+        const secs = mbs => (F * 1024 / mbs).toFixed(1), other = P => P.drive1.kind === 'SSD' ? { name: 'a hard disk', mbs: 150 } : { name: 'an NVMe SSD', mbs: 3500 };
+        const exec = P => (N * cpi / P.cpu.ghz).toFixed(2), amdahl = P => (1 / ((1 - par / 100) + par / 100 / P.cpu.cores)).toFixed(2);
+        const listing = `In C:\n    c = a + b;              // a = ${a}, b = ${b}\n    if (c > 100) c = 100;\n\nOn the IAS (one instruction per line; M(100) = a, M(101) = b, M(102) = c, M(103) = 100):\n    1  LOAD M(100)\n    2  ADD M(101)\n    3  STOR M(102)\n    4  SUB M(103)\n    5  JUMP+ line 7     (jumps only if AC ≥ 0)\n    6  JUMP line 9\n    7  LOAD M(103)\n    8  STOR M(102)\n    9  end`;
+        return [
+          { type: 'spec', marks: 25, brief, prompt: `Brief: a computer for the department lab, where students write, compile and run C programs.\nIt needs at least ${brief.ram} GB of RAM and ${brief.storage} GB of storage. A graphics card is optional.\nBudget: ${ksh(brief.budget)}.\n\nPick one part from each list. Check that the processor fits the motherboard socket, the RAM type matches the motherboard, and the power supply covers the total draw: processor + graphics card + 50 W for the board, RAM and drives. The next questions use the parts you choose.` },
+          { type: 'text', marks: 6, prompt: `Q1. ${file[0].toUpperCase() + file.slice(1)} is ${F} GB. How many MB is that? (1 GB = 1024 MB)`, answer: String(F * 1024), explain: `${F} × 1024 = ${F * 1024} MB.` },
+          { type: 'text', marks: 6, tol: 0.1, prompt: P => `Q2. Your main drive, the ${P.drive1.name}, reads at ${P.drive1.mbs} MB/s. How many seconds does it take to read ${file} (${F} GB)?\nTime = size ÷ transfer rate. Give 1 decimal place.`, answer: P => secs(P.drive1.mbs), explain: P => `${F * 1024} MB ÷ ${P.drive1.mbs} MB/s = ${secs(P.drive1.mbs)} s.` },
+          { type: 'text', marks: 6, tol: 0.1, prompt: P => `Q3. How many seconds would the same ${F} GB take on ${other(P).name} at ${other(P).mbs} MB/s? Give 1 decimal place.`, answer: P => secs(other(P).mbs), explain: P => `${F * 1024} MB ÷ ${other(P).mbs} MB/s = ${secs(other(P).mbs)} s, compared with ${secs(P.drive1.mbs)} s on your main drive.` },
+          { type: 'text', marks: 6, tol: 0.02, prompt: P => `Q4. A compiled C program runs ${N} billion instructions with an average CPI of ${cpi}. How many seconds does it take on your ${P.cpu.name} at ${P.cpu.ghz} GHz?\nTime = instructions × CPI ÷ clock rate. Give 2 decimal places.`, answer: exec, explain: P => `${N} × 10⁹ × ${cpi} ÷ (${P.cpu.ghz} × 10⁹) = ${exec(P)} s.` },
+          { type: 'text', marks: 6, prompt: 'Q5. What is the total power draw of your build in watts? (processor + graphics card + 50 W for the board, RAM and drives)', answer: P => String(specDraw(P)), explain: P => `${P.cpu.watts} + ${P.gpu ? P.gpu.watts : 0} + 50 = ${specDraw(P)} W, on a ${P.psu.rating} W power supply${specDraw(P) <= P.psu.rating ? '' : ', which is not enough'}.` },
+          { type: 'text', marks: 6, tol: 0.02, prompt: P => `Q6. ${par}% of a program's time can run in parallel on all cores. Using Amdahl's law, what speedup does your ${P.cpu.cores}-core ${P.cpu.name} give over a single core? Give 2 decimal places.`, answer: amdahl, explain: P => `Speedup = 1 ÷ ((1 − ${par / 100}) + ${par / 100} ÷ ${P.cpu.cores}) = ${amdahl(P)}.` },
+          { type: 'build', marks: 15, prompt: 'Now assemble a computer on the bench (the bench parts stand in for the ones you chose). Drag each part into its socket, then click the connectors on the board to plug in the cables once the power supply is in. Work in the order a technician would. Submit when it is complete.' },
+          { type: 'text', marks: 6, prompt: listing + '\n\nQ7. What is in the AC after line 2? (decimal)', answer: String(c), explain: `AC ← ${a}, then AC ← ${a} + ${b} = ${c}.` },
+          { type: 'text', marks: 6, prompt: listing + '\n\nQ8. What is in the AC after line 4? (decimal)', answer: String(c - 100), explain: `Line 3 stored ${c} in c; line 4 subtracts 100: ${c} − 100 = ${c - 100}.` },
+          { type: 'mcq', marks: 6, prompt: listing + '\n\nQ9. At line 5, does the program jump to line 7?', options: ['yes', 'no'], answer: c >= 100 ? 0 : 1, explain: `AC = ${c - 100}, which is ${c >= 100 ? '≥ 0, so it jumps to line 7' : 'negative, so it carries on to line 6 and skips to the end'}. JUMP+ is how the IAS does the "if".` },
+          { type: 'text', marks: 6, prompt: listing + '\n\nQ10. When the program ends, what value is in M(102), the variable c? (decimal)', answer: String(Math.min(c, 100)), explain: c >= 100 ? `Lines 7 and 8 load 100 and store it in c, so c = 100.` : `The jump was not taken, so c keeps ${c}.` }
+        ];
       } }
   ];
 
@@ -2541,7 +2603,7 @@ function doPost(e) {
     tab = tab || (student ? 'student' : 'enrol');
     if (tab === 'enrol' || tab === 'student') lecturerOk = false;
     const tabs = h('div', { class: 'tabs' }, h('button', { class: 'btn' + (tab === 'enrol' || tab === 'student' ? ' on' : ''), onclick: () => renderHome(student ? 'student' : 'enrol') }, student ? 'My labs' : 'Enrol / sign in'), h('button', { class: 'btn' + (tab === 'lecturer' ? ' on' : ''), onclick: () => renderHome('lecturer') }, 'Lecturer'), h('button', { class: 'btn' + (tab === 'settings' ? ' on' : ''), onclick: () => renderHome('settings') }, 'Records & settings'));
-    root.append(h('h2', {}, 'Assessed labs'), h('div', { class: 'ref' }, `Five practical labs · auto-marked · pass mark ${PASS}% unlocks the next · each lab closes at its deadline · progress is saved so you can continue later`), tabs);
+    root.append(h('h2', {}, 'Assessed labs'), h('div', { class: 'ref' }, `Five practical labs and a final project · auto-marked · pass mark ${PASS}% unlocks the next · each lab closes at its deadline · progress is saved so you can continue later`), tabs);
     if (tab === 'enrol') enrolView(root); else if (tab === 'student') studentView(root); else if (!lecturerOk) passwordView(root, tab); else if (tab === 'lecturer') lecturerView(root); else settingsView(root);
   }
   function passwordView(root, tab) {
@@ -2562,7 +2624,7 @@ function doPost(e) {
     LABS5.forEach((L, i) => {
       const best = STORE.best(student.reg, L.id), passed = STORE.passed(student.reg, L.id), prog = STORE.progress(student.reg, L.id);
       const prev = LABS5[i - 1], closed = isClosed(L);
-      const unlocked = i === 0 || STORE.passed(student.reg, prev.id) || isClosed(prev); const attempts = STORE.attempts(student.reg).filter(a => a.lab === L.id).length;
+      const unlocked = i === 0 || L.always || STORE.passed(student.reg, prev.id) || isClosed(prev); const attempts = STORE.attempts(student.reg).filter(a => a.lab === L.id).length;
       const status = closed ? 'closed' : !unlocked ? 'locked' : passed ? 'passed' : prog ? 'in progress' : attempts ? 'not yet passed' : 'available';
       const card = h('div', { class: 'labcard ' + status.replace(' ', '-') }, h('span', {}, `${L.ch} · ${status}`), h('b', {}, L.title), h('em', {}, L.objective), h('div', { class: 'facts' }, h('div', { class: 'fact' }, h('span', {}, closed ? 'final score' : 'best score'), h('b', {}, best === null ? '—' : best + '%')), h('div', { class: 'fact' }, h('span', {}, 'attempts'), h('b', {}, attempts)), h('div', { class: 'fact' }, h('span', {}, closed ? 'closed' : 'deadline'), h('b', {}, dueText(L)))),
         h('div', { class: 'row' }, closed ? h('span', { class: 'muted' }, attempts ? `The deadline has passed. Your score of ${best}% stands.` : 'The deadline has passed. This lab was not attempted.')
@@ -2580,7 +2642,7 @@ function doPost(e) {
     const download = (text, name) => { csv.value = text; csv.hidden = false; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click(); };
     const csv = h('textarea', { rows: 6, readonly: '', style: 'width:100%;font:11px var(--mono)', hidden: '' });
     const codes = h('textarea', { rows: 4, placeholder: 'Paste the progress codes students submitted, one per line', style: 'width:100%;font:11px var(--mono)' });
-    root.append(h('p', { class: 'muted' }, `${studs.length} student${studs.length === 1 ? '' : 's'} on this machine${STORE.hasFile() ? ' and in ' + STORE.fileName() : ''}. Each lab is a CAT: best score and number of attempts; green = passed. Final /10 is the average of all five CATs (not attempted counts as 0).`), t, h('p', { class: 'muted' }, 'Deadlines (EAT): ' + LABS5.map(L => `Lab ${L.id} ${dueText(L)}${isClosed(L) ? ' (closed)' : ''}`).join(' · ')), h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => download(summaryCsv(), 'coa-cat-marks.csv') }, 'Export marks (CSV)'), h('button', { class: 'btn', onclick: () => download(STORE.csv(), 'coa-all-attempts.csv') }, 'Export all attempts (CSV)'), h('button', { class: 'btn', onclick: () => { const text = STORE.markdown(); csv.value = text; csv.hidden = false; } }, 'Show records.md')), csv,
+    root.append(h('p', { class: 'muted' }, `${studs.length} student${studs.length === 1 ? '' : 's'} on this machine${STORE.hasFile() ? ' and in ' + STORE.fileName() : ''}. Each lab is a CAT: best score and number of attempts; green = passed. Final /10 is the average of all six CATs (not attempted counts as 0).`), t, h('p', { class: 'muted' }, 'Deadlines (EAT): ' + LABS5.map(L => `Lab ${L.id} ${dueText(L)}${isClosed(L) ? ' (closed)' : ''}`).join(' · ')), h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => download(summaryCsv(), 'coa-cat-marks.csv') }, 'Export marks (CSV)'), h('button', { class: 'btn', onclick: () => download(STORE.csv(), 'coa-all-attempts.csv') }, 'Export all attempts (CSV)'), h('button', { class: 'btn', onclick: () => { const text = STORE.markdown(); csv.value = text; csv.hidden = false; } }, 'Show records.md')), csv,
       h('h3', {}, 'Add students’ progress codes'), codes, h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { const r = STORE.importCodes(codes.value); renderHome('lecturer'); $('labs-body').querySelector('.codes-msg').textContent = `${r.ok} code${r.ok === 1 ? '' : 's'} read` + (r.bad ? `, ${r.bad} could not be read.` : '.'); } }, 'Add codes'), h('span', { class: 'muted codes-msg' })));
   }
   function settingsView(root) {
@@ -2597,34 +2659,45 @@ function doPost(e) {
   function startLab(L, resume) {
     if (isClosed(L)) { renderHome('student'); return; }
     const prog = resume ? STORE.progress(student.reg, L.id) : null;
-    const seed = prog ? prog.seed : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-    const items = normalise(L.build(rng(seed)));
-    run = { L, seed, items, idx: prog ? prog.idx : 0, scores: prog ? prog.scores : [], started: prog ? prog.started : STORE.now(), wrong: 0, buildLog: prog ? prog.buildLog || [] : [], t0: performance.now() };
+    const seed = prog ? prog.seed : L.unique ? variantSeed(student.reg, STORE.attempts(student.reg).filter(a => a.lab === L.id).length + 1) : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+    const items = normalise(L.build(rng(seed), seed));
+    run = { L, seed, items, idx: prog ? prog.idx : 0, scores: prog ? prog.scores : [], started: prog ? prog.started : STORE.now(), wrong: 0, buildLog: prog ? prog.buildLog || [] : [], spec: prog ? prog.spec || null : null, t0: performance.now() };
     closeLabs(); $('task').hidden = false; $('menu').classList.add('collapsed'); $('menu-toggle').textContent = '☰';
     const A = APP();
-    if (L.id === 1) { const saved = run.buildLog.slice(); A.setLevel('system'); A.benchView(true); A.setMode('sandbox'); A.disassembleAll(); A.labBuild(true); setTimeout(() => { if (run && saved.length) { run.buildLog = []; A.installKeys(saved); } }, 1800); }
-    else if (L.id === 2) { A.setLevel('system'); A.buildAll(); }
+    if (L.id === 2) { A.setLevel('system'); A.buildAll(); }
     clearInterval(timer); timer = setInterval(() => { const el = $('task-timer'); if (el) el.textContent = elapsed(); }, 1000);
     renderTask();
   }
   function elapsed() { const s = Math.floor((performance.now() - run.t0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
-  function saveProgress() { if (!run || !student) return; STORE.saveProgress(student.reg, run.L.id, { seed: run.seed, idx: run.idx, scores: run.scores, started: run.started, buildLog: run.buildLog }); }
+  function saveProgress() { if (!run || !student) return; STORE.saveProgress(student.reg, run.L.id, { seed: run.seed, idx: run.idx, scores: run.scores, started: run.started, buildLog: run.buildLog, spec: run.spec }); }
   function total() { return Math.round(run.scores.reduce((a, b) => a + b, 0)); }
   function maxSoFar() { return run.items.reduce((a, it) => a + it.marks, 0); }
   function renderTask() {
     const root = $('task-body'); root.innerHTML = ''; const it = run.items[run.idx]; const cpuQ = !!it && it.target === 'cpu'; APP().showCooler(!cpuQ); if (cpuQ) APP().benchView(true);
     $('task-title').textContent = run.L.title; $('task-meta').replaceChildren(h('span', {}, `${student.name} · ${student.reg}`), h('span', {}, `item ${Math.min(run.idx + 1, run.items.length)} / ${run.items.length}`), h('span', {}, `marks ${total()} / ${maxSoFar()}`), h('span', { id: 'task-timer' }, elapsed()));
     if (!it) return finish();
-    root.append(h('pre', { class: 'prompt' }, it.prompt), h('div', { class: 'muted small' }, `${it.marks} marks`));
+    // The build can come partway through a lab (the project), so the bench is set up when its item is reached.
+    if (it.type === 'build' && !run.buildSetup) { run.buildSetup = true; const A = APP(), saved = run.buildLog.slice(); A.setLevel('system'); A.benchView(true); A.setMode('sandbox'); A.disassembleAll(); A.labBuild(true); setTimeout(() => { if (run && saved.length) { run.buildLog = []; A.installKeys(saved); } }, 1800); }
+    // Project items can depend on the parts the student chose.
+    const P = specParts(run.spec), val = f => typeof f === 'function' ? f(P) : f;
+    root.append(h('pre', { class: 'prompt' }, val(it.prompt)), h('div', { class: 'muted small' }, `${it.marks} marks`));
     const fb = h('p', { class: 'fb' }); let answered = false;
-    const next = (got, text) => { if (answered) return; answered = true; run.scores[run.idx] = got; fb.textContent = text; fb.className = 'fb ' + (got >= it.marks ? 'good' : got > 0 ? 'part' : 'bad'); root.append(h('button', { class: 'btn primary', onclick: () => { run.idx++; saveProgress(); renderTask(); } }, run.idx + 1 < run.items.length ? 'Next' : 'Finish')); $('task-meta').children[2].textContent = `marks ${total()} / ${maxSoFar()}`; };
-    if (it.type === 'text') { const inp = h('input', { id: 'task-ans', autocomplete: 'off', spellcheck: 'false', style: 'width:14em' }); const sub = () => { const a = norm(inp.value); const ok = a === norm(it.answer) || (it.alt || []).some(x => norm(x) === a); next(ok ? it.marks : 0, (ok ? 'Correct. ' : `Not correct — the answer is ${it.answer}. `) + (it.explain || '')); }; inp.onkeydown = e => { if (e.key === 'Enter') sub(); }; root.append(h('div', { class: 'row' }, inp, h('button', { class: 'btn primary', onclick: sub }, 'Submit'), h('button', { class: 'btn', onclick: () => next(0, `Skipped — the answer was ${it.answer}. ` + (it.explain || '')) }, 'Skip')), fb); inp.focus(); }
+    const next = (got, text) => { if (answered) return; answered = true; run.scores[run.idx] = got; fb.textContent = text; fb.className = 'fb ' + (got >= it.marks ? 'good' : got > 0 ? 'part' : 'bad'); root.append(h('button', { class: 'btn primary', onclick: () => { run.idx++; run.onBuild = run.onSelect = null; saveProgress(); renderTask(); } }, run.idx + 1 < run.items.length ? 'Next' : 'Finish')); $('task-meta').children[2].textContent = `marks ${total()} / ${maxSoFar()}`; };
+    if (it.type === 'text') { const inp = h('input', { id: 'task-ans', autocomplete: 'off', spellcheck: 'false', style: 'width:14em' }); const ans = val(it.answer), why = val(it.explain) || ''; const sub = () => { const a = norm(inp.value); const ok = it.tol !== undefined ? Math.abs(parseFloat(inp.value.replace(/,/g, '')) - parseFloat(ans)) <= it.tol : a === norm(ans) || (it.alt || []).some(x => norm(x) === a); next(ok ? it.marks : 0, (ok ? 'Correct. ' : `Not correct — the answer is ${ans}. `) + why); }; inp.onkeydown = e => { if (e.key === 'Enter') sub(); }; root.append(h('div', { class: 'row' }, inp, h('button', { class: 'btn primary', onclick: sub }, 'Submit'), h('button', { class: 'btn', onclick: () => next(0, `Skipped — the answer was ${ans}. ` + why) }, 'Skip')), fb); inp.focus(); }
     else if (it.type === 'mcq') { const r = rng(run.seed + run.idx * 7919); const order = it.options.map((o, i) => i).sort(() => r() - 0.5); root.append(h('div', { class: 'opts' }, ...order.map(i => h('button', { class: 'btn opt', onclick: e => { const ok = i === it.answer; e.target.classList.add(ok ? 'good' : 'bad'); next(ok ? it.marks : 0, (ok ? 'Correct. ' : `Not correct — the answer is "${it.options[it.answer]}". `) + (it.explain || '')); } }, it.options[i]))), fb); }
     else if (it.type === 'click') { run.wrong = 0; root.append(h('p', { class: 'muted' }, 'Click the component on the 3D computer. Orbit with the mouse if it is hidden.'), fb); run.onSelect = pid => { if (answered) return; if (pid === it.target) next(Math.max(0, it.marks - 3 * run.wrong), `Correct — ${NAME_OF(pid)}.`); else { run.wrong++; if (run.wrong >= 2) next(0, `That was ${NAME_OF(pid)}. The answer was ${NAME_OF(it.target)}.`); else fb.textContent = `No — that is ${NAME_OF(pid)} (−3). One more try.`; } }; }
-    else if (it.type === 'build') { const list = h('div', { class: 'checklist' }); const draw = () => { list.innerHTML = ''; REQUIRED.slice().sort((a, b) => NAMES[a].localeCompare(NAMES[b])).forEach(k => list.append(h('div', { class: 'chk' + (run.buildLog.includes(k) ? ' done' : '') }, (run.buildLog.includes(k) ? '✓ ' : '○ ') + NAMES[k]))); const sc = buildScore(); $('task-meta').children[2].textContent = `marks ${sc.total} / 100`; }; run.onBuild = () => { draw(); saveProgress(); if (REQUIRED.every(k => run.buildLog.includes(k))) submitBuild(); }; draw(); root.append(list, h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: submitBuild }, 'Submit build')), fb);
-      function submitBuild() { if (answered) return; const sc = buildScore(); next(sc.total, `${sc.placed} of 14 items placed (${sc.placedMarks}); order ${sc.orderMarks}/30 — ${sc.inOrder} of ${sc.placed} items came after everything they depend on. Real order: CPU → cooler → RAM → SSD → PSU → GPU → HDD → cables.`); APP().labBuild(false); }
+    else if (it.type === 'spec') {
+      const sel = {}, cost = h('p', { class: 'muted' }); const chosen = () => Object.fromEntries(Object.entries(sel).map(([k, s]) => [k, s.value]));
+      const upd = () => { cost.textContent = 'Total cost: ' + ksh(specCost(specParts(chosen()))); };
+      CATALOGUE.forEach(c => { sel[c.key] = h('select', { style: 'width:100%', onchange: upd }, h('option', { value: '' }, c.optional ? 'none' : 'choose…'), ...c.items.map(x => h('option', { value: x.id }, partLabel(c.key, x)))); });
+      const sub = () => { if (answered) return; const spec = chosen(), miss = CATALOGUE.filter(c => !c.optional && !spec[c.key]); if (miss.length) { fb.className = 'fb bad'; fb.textContent = 'Choose: ' + miss.map(c => c.label).join(', ') + '.'; return; }
+        run.spec = spec; Object.values(sel).forEach(s => s.disabled = true); const chk = specChecks(it.brief, specParts(spec)); fb.style.whiteSpace = 'pre-line'; next(Math.round(it.marks * chk.filter(x => x.ok).length / chk.length), chk.map(x => (x.ok ? '✓ ' : '✗ ') + x.text).join('\n')); };
+      upd(); root.append(...CATALOGUE.map(c => h('label', { class: 'small', style: 'display:block;margin:6px 0' }, c.label, sel[c.key])), cost, h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: sub }, 'Submit my parts')), fb);
     }
-    $('task-quit').onclick = () => { saveProgress(); clearInterval(timer); $('task').hidden = true; if (run.L.id <= 2) APP().benchView(false); run = null; APP().showCooler(true); APP().labBuild(false); openLabs(); };
+    else if (it.type === 'build') { const list = h('div', { class: 'checklist' }); const draw = () => { list.innerHTML = ''; REQUIRED.slice().sort((a, b) => NAMES[a].localeCompare(NAMES[b])).forEach(k => list.append(h('div', { class: 'chk' + (run.buildLog.includes(k) ? ' done' : '') }, (run.buildLog.includes(k) ? '✓ ' : '○ ') + NAMES[k]))); const sc = buildScore(); $('task-meta').children[2].textContent = `marks ${sc.total} / 100`; }; run.onBuild = () => { draw(); saveProgress(); if (REQUIRED.every(k => run.buildLog.includes(k))) submitBuild(); }; draw(); root.append(list, h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: submitBuild }, 'Submit build')), fb);
+      function submitBuild() { if (answered) return; const sc = buildScore(); next(Math.round(sc.total * it.marks / 100), `${sc.placed} of 14 items placed (${sc.placedMarks}); order ${sc.orderMarks}/30 — ${sc.inOrder} of ${sc.placed} items came after everything they depend on. Real order: CPU → cooler → RAM → SSD → PSU → GPU → HDD → cables.`); APP().labBuild(false); }
+    }
+    $('task-quit').onclick = () => { saveProgress(); clearInterval(timer); $('task').hidden = true; if (run.L.id <= 2 || run.buildSetup) APP().benchView(false); run = null; APP().showCooler(true); APP().labBuild(false); openLabs(); };
   }
   function buildScore() {
     const placed = run.buildLog.filter(k => REQUIRED.includes(k)); const placedMarks = placed.length * 5;
@@ -2637,20 +2710,20 @@ function doPost(e) {
     if (isClosed(run.L)) {
       const best = STORE.best(student.reg, run.L.id); STORE.clearProgress(student.reg, run.L.id);
       $('task-body').replaceChildren(h('div', { class: 'result fail' }, h('b', {}, 'Closed'), h('span', {}, `deadline was ${dueText(run.L)}`)), h('p', {}, 'The deadline passed before this attempt was finished, so it was not recorded. ' + (best === null ? 'This lab has no score.' : `Your score of ${best}% stands.`)),
-        h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { $('task').hidden = true; if (run.L.id <= 2) APP().benchView(false); run = null; APP().labBuild(false); openLabs(); } }, 'Back to my labs')));
+        h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { $('task').hidden = true; if (run.L.id <= 2 || run.buildSetup) APP().benchView(false); run = null; APP().labBuild(false); openLabs(); } }, 'Back to my labs')));
       APP().labBuild(false); return;
     }
     const score = Math.min(100, total()), passed = score >= PASS; const row = STORE.recordAttempt(student.reg, run.L.id, score, passed, run.started);
-    const nextL = LABS5.find(x => x.id === run.L.id + 1); const root = $('task-body'); root.innerHTML = '';
-    root.append(h('div', { class: 'result ' + (passed ? 'pass' : 'fail') }, h('b', {}, `${score}%`), h('span', {}, passed ? 'PASSED' : `not passed — ${PASS}% needed`)), h('p', {}, passed ? (nextL ? `${nextL.title} is now unlocked.` : 'That was the last lab — all five complete.') : 'Have another go: a fresh variant of the same lab is generated each attempt.'), h('div', { class: 'facts' }, h('div', { class: 'fact' }, h('span', {}, 'attempt'), h('b', {}, row.attempt)), h('div', { class: 'fact' }, h('span', {}, 'time'), h('b', {}, elapsed())), h('div', { class: 'fact' }, h('span', {}, 'best so far'), h('b', {}, STORE.best(student.reg, run.L.id) + '%'))),
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { $('task').hidden = true; if (run.L.id <= 2) APP().benchView(false); run = null; APP().labBuild(false); openLabs(); } }, 'Back to my labs')));
+    const nextL = LABS5.find(x => x.id === run.L.id + 1 && !x.always); const root = $('task-body'); root.innerHTML = '';
+    root.append(h('div', { class: 'result ' + (passed ? 'pass' : 'fail') }, h('b', {}, `${score}%`), h('span', {}, passed ? 'PASSED' : `not passed — ${PASS}% needed`)), h('p', {}, passed ? (nextL ? `${nextL.title} is now unlocked.` : run.L.always ? 'Project submitted. Your best score counts as CAT 6.' : 'That was the last lab. Remember the final project if you have not done it yet.') : 'Have another go: a fresh variant of the same lab is generated each attempt.'), h('div', { class: 'facts' }, h('div', { class: 'fact' }, h('span', {}, 'attempt'), h('b', {}, row.attempt)), h('div', { class: 'fact' }, h('span', {}, 'time'), h('b', {}, elapsed())), h('div', { class: 'fact' }, h('span', {}, 'best so far'), h('b', {}, STORE.best(student.reg, run.L.id) + '%'))),
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { $('task').hidden = true; if (run.L.id <= 2 || run.buildSetup) APP().benchView(false); run = null; APP().labBuild(false); openLabs(); } }, 'Back to my labs')));
     APP().labBuild(false);
   }
 
   /* hooks called by the 3D app */
   global.LABHOOK = {
     onSelect: pid => { if (run && run.onSelect) run.onSelect(pid); },
-    onBuild: (key, added) => { if (!run || run.L.id !== 1) return; if (added) { if (!run.buildLog.includes(key)) run.buildLog.push(key); } else run.buildLog = run.buildLog.filter(k => k !== key); run.onBuild && run.onBuild(); },
+    onBuild: (key, added) => { if (!run || !run.onBuild) return; if (added) { if (!run.buildLog.includes(key)) run.buildLog.push(key); } else run.buildLog = run.buildLog.filter(k => k !== key); run.onBuild && run.onBuild(); },
     active: () => !!run
   };
   global.TASKS = { openLabs, closeLabs, LABS5, PASS, normalise };
