@@ -2004,6 +2004,18 @@ function writeRows(rows, all) {
     saveProgress(reg, lab, state) { db.progress[reg + '|' + lab] = Object.assign({ updated: now() }, state); saveLocal(); writeFile(); },
     progress(reg, lab) { return db.progress[reg + '|' + lab] || null; },
     clearProgress(reg, lab) { delete db.progress[reg + '|' + lab]; persist(); },
+    // Moves a student's records on this device to a corrected registration number (e.g. CO41-… typed with a letter O).
+    // If both numbers have attempts, each lab's attempts are renumbered in the order they finished.
+    renameStudent(from, to) {
+      if (from === to || !db.students[from]) return db.students[to] || null;
+      const both = db.attempts.some(a => a.reg === to) && db.attempts.some(a => a.reg === from);
+      if (!db.students[to]) db.students[to] = Object.assign({}, db.students[from], { reg: to });
+      delete db.students[from];
+      db.attempts.forEach(a => { if (a.reg === from) a.reg = to; });
+      if (both) { const n = {}; db.attempts.filter(a => a.reg === to).sort((a, b) => String(a.finished).localeCompare(String(b.finished))).forEach(a => { n[a.lab] = (n[a.lab] || 0) + 1; a.attempt = n[a.lab]; }); }
+      Object.keys(db.progress).forEach(k => { if (k.startsWith(from + '|')) { const nk = to + k.slice(from.length); if (!db.progress[nk]) db.progress[nk] = db.progress[k]; delete db.progress[k]; } });
+      persist(); return db.students[to];
+    },
     resetStudent(reg) { delete db.students[reg]; db.attempts = db.attempts.filter(a => a.reg !== reg); Object.keys(db.progress).forEach(k => { if (k.startsWith(reg + '|')) delete db.progress[k]; }); persist(); },
     progressCode(reg) { const s = db.students[reg]; if (!s) return ''; const pack = { s, a: db.attempts.filter(a => a.reg === reg), p: Object.fromEntries(Object.entries(db.progress).filter(([k]) => k.startsWith(reg + '|'))) }; return btoa(unescape(encodeURIComponent(JSON.stringify(pack)))).replace(/=+$/, ''); },
     importCode(code) { const pack = readCode(code); if (!pack) return null; merge(pack); persist(); return pack.students[Object.keys(pack.students)[0]]; },
@@ -2689,12 +2701,26 @@ function writeRows(rows, all) {
     pw.onkeydown = e => { if (e.key === 'Enter') go(); };
     root.append(h('p', {}, 'Lecturer access only. Leaving these tabs locks them again.'), h('div', { class: 'row' }, h('label', { for: 'lec-pw' }, 'Password'), pw, h('button', { class: 'btn primary', onclick: go }, 'Unlock')), msg);
   }
+  // Registration numbers look like C041-01-1234/2026. Common slips are fixed before checking: lower case, spaces,
+  // _ or \ for - and /, doubled dashes, and a letter O in C041.
+  const REG_OK = /^[A-Z]\d{3}-\d{2}-\d{4}\/\d{4}$/;
+  const tidyReg = v => String(v).toUpperCase().replace(/\s+/g, '').replace(/_/g, '-').replace(/\\/g, '/').replace(/-+/g, '-').replace(/^C-?([O0-9]{2,3})-/, (m, d) => 'C' + d.replace(/O/g, '0') + '-');
+  const serialOf = v => (tidyReg(v).match(/(\d{4})(?:\/\d{1,4})?$/) || [])[1];
+  // A student enrolled on this device under a misspelt number is found by the tidied number, or by the serial if only one
+  // student here has it, and their records move to the correct number so their labs carry on.
+  function findStudent(r) {
+    if (!REG_OK.test(r)) return STORE.student(r);
+    STORE.students().filter(x => x.reg !== r && tidyReg(x.reg) === r).forEach(x => STORE.renameStudent(x.reg, r));
+    if (STORE.student(r)) return STORE.student(r);
+    const same = STORE.students().filter(x => serialOf(x.reg) === serialOf(r));
+    return same.length === 1 ? STORE.renameStudent(same[0].reg, r) : null;
+  }
   function enrolView(root) {
     const name = h('input', { id: 'en-name', placeholder: 'Full name', autocomplete: 'off' }), reg = h('input', { id: 'en-reg', placeholder: 'Registration number', autocomplete: 'off' }), msg = h('p', { class: 'muted' });
-    const go = () => { const r = reg.value.trim().toUpperCase(), n = name.value.trim(); if (!r) { msg.textContent = 'Enter your registration number.'; return; } const ex = STORE.student(r); if (ex) { student = ex; msg.textContent = ''; renderHome('student'); return; } if (!n) { msg.textContent = 'First time here: enter your name as well.'; return; } student = STORE.enrol(n, r); renderHome('student'); };
+    const go = () => { const typed = reg.value.trim().toUpperCase(), r = tidyReg(typed), n = name.value.trim(); if (!typed) { msg.textContent = 'Enter your registration number.'; return; } const ex = findStudent(r) || STORE.student(typed); if (ex) { student = ex; msg.textContent = ''; renderHome('student'); return; } if (!REG_OK.test(r)) { msg.textContent = 'Check your registration number. It should look like C041-01-1234/2026.'; return; } if (!n) { msg.textContent = 'First time here: enter your name as well.'; return; } student = STORE.enrol(n, r); renderHome('student'); };
     reg.onkeydown = name.onkeydown = e => { if (e.key === 'Enter') go(); };
     root.append(h('p', {}, 'Enter your registration number. If you have been here before, your labs and scores come back; if not, add your name to enrol.'), h('div', { class: 'row' }, h('label', { for: 'en-reg' }, 'Reg no'), reg, h('label', { for: 'en-name' }, 'Name'), name, h('button', { class: 'btn primary', onclick: go }, 'Continue')), msg,
-      h('h3', {}, 'Coming from another computer?'), h('p', { class: 'muted' }, 'Paste the progress code you copied there.'), h('div', { class: 'row' }, h('input', { id: 'en-code', placeholder: 'progress code', style: 'width:18em' }), h('button', { class: 'btn', onclick: () => { const s = STORE.importCode($('en-code').value); if (s) { student = s; renderHome('student'); } else msg.textContent = 'That code could not be read.'; } }, 'Restore')));
+      h('h3', {}, 'Coming from another computer?'), h('p', { class: 'muted' }, 'Paste the progress code you copied there.'), h('div', { class: 'row' }, h('input', { id: 'en-code', placeholder: 'progress code', style: 'width:18em' }), h('button', { class: 'btn', onclick: () => { const s = STORE.importCode($('en-code').value); if (s) { student = findStudent(tidyReg(s.reg)) || s; renderHome('student'); } else msg.textContent = 'That code could not be read.'; } }, 'Restore')));
   }
   function studentView(root) {
     const cards = h('div', { class: 'labcards' });
