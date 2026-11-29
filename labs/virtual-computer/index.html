@@ -1933,6 +1933,8 @@ function doPost(e) {
 }
 // Opening the web app link in a browser shows which version is deployed; no results are shown here.
 function doGet() { return ContentService.createTextOutput('Results service is running (version 2). The virtual lab sends results here; open the Google Sheet to see them.'); }
+// Adds a "Lab results" menu to the Sheet, so the Results tab can be rebuilt without opening Apps Script.
+function onOpen() { SpreadsheetApp.getUi().createMenu('Lab results').addItem('Build Results tab', 'setup').addToUi(); }
 function setup() { var sh = sheets(); header(sh.res); writeRows(summarise(sh.log.getDataRange().getValues()), true); sh.log.hideSheet(); }
 function sheets() {
   var b = SpreadsheetApp.getActiveSpreadsheet(), log = b.getSheetByName('Log'), res = b.getSheetByName('Results');
