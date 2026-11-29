@@ -1901,14 +1901,72 @@
     sending = false;
   }
   function postSheet(row) { if (!SHEET_URL) return; outbox.push(row); saveOutbox(); flushSheet(); }
-  const APPS_SCRIPT = `// In a new Google Sheet: Extensions > Apps Script, paste this, then Deploy > New deployment > Web app (execute as me, anyone can access).
+  const APPS_SCRIPT = `// In the Google Sheet: Extensions > Apps Script, paste this over any old code and Save.
+// First time: Deploy > New deployment > Web app (execute as me, anyone can access).
+// Replacing older code: Deploy > Manage deployments > edit (pencil) > Version: New version > Deploy (the URL stays the same),
+// then choose "setup" in the toolbar and Run it once to rebuild Results from everything already received.
+// The "Results" tab has one row per student who has attempted something: attempts and best score per lab,
+// Labs 1-5 averaged out of 10 and the project out of 10. Every result received is kept on the hidden "Log" tab.
+var COLS = 17;
+function clean(v) { v = String(v === undefined || v === null ? '' : v).slice(0, 120); return /^[=+@\\t\\r-]/.test(v) ? "'" + v : v; }
+function regOf(v) { return String(v).replace(/^'/, '').trim().toUpperCase(); }
 function doPost(e) {
-  var r = JSON.parse(e.postData.contents);
-  var clean = function (v) { v = String(v === undefined || v === null ? '' : v).slice(0, 120); return /^[=+@\\t\\r-]/.test(v) ? "'" + v : v; };
-  var s = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-  if (s.getLastRow() === 0) s.appendRow(['received', 'type', 'reg no', 'name', 'lab', 'attempt', 'score', 'passed', 'started', 'finished']);
-  s.appendRow([new Date(), clean(r.type), clean(r.reg), clean(r.name), clean(r.lab), clean(r.attempt), clean(r.score), r.passed === undefined ? '' : (r.passed ? 'yes' : 'no'), clean(r.started), clean(r.finished)]);
+  var r = JSON.parse(e.postData.contents), lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var log = sheets().log;
+    log.appendRow([new Date(), clean(r.type), clean(r.reg), clean(r.name), clean(r.lab), clean(r.attempt), clean(r.score), r.passed === undefined ? '' : (r.passed ? 'yes' : 'no'), clean(r.started), clean(r.finished)]);
+    if (r.type === 'attempt') writeRows(summarise(log.getDataRange().getValues(), regOf(r.reg)), false);
+  } finally { lock.releaseLock(); }
   return ContentService.createTextOutput('ok');
+}
+function setup() { var sh = sheets(); writeRows(summarise(sh.log.getDataRange().getValues()), true); sh.log.hideSheet(); }
+function sheets() {
+  var b = SpreadsheetApp.getActiveSpreadsheet(), log = b.getSheetByName('Log'), res = b.getSheetByName('Results');
+  if (!log) { log = b.getSheets()[0]; if (log.getName() === 'Results') log = b.insertSheet('Log'); else log.setName('Log'); }
+  if (log.getLastRow() === 0) log.appendRow(['received', 'type', 'reg no', 'name', 'lab', 'attempt', 'score', 'passed', 'started', 'finished']);
+  if (!res) {
+    res = b.insertSheet('Results', 0);
+    var top = ['reg no', 'name'], sub = ['', ''];
+    ['Lab 1', 'Lab 2', 'Lab 3', 'Lab 4', 'Lab 5', 'Project'].forEach(function (t) { top.push(t, ''); sub.push('attempts', 'score'); });
+    top.push('Labs /10', 'Project /10', 'last updated'); sub.push('', '', '');
+    res.getRange(1, 1, 2, COLS).setValues([top, sub]).setFontWeight('bold');
+    [1, 2, 15, 16, 17].forEach(function (c) { res.getRange(1, c, 2, 1).merge(); });
+    for (var c = 3; c <= 13; c += 2) res.getRange(1, c, 1, 2).merge().setHorizontalAlignment('center');
+    res.setFrozenRows(2);
+  }
+  return { log: log, res: res };
+}
+// Log rows -> one row per student with at least one attempt. A resent result (same attempt, same finish time) counts once.
+function summarise(rows, only) {
+  var S = {};
+  rows.slice(1).forEach(function (x) {
+    var reg = regOf(x[2]); if (!reg || (only && reg !== only)) return;
+    var s = S[reg] || (S[reg] = { name: '', labs: {}, last: null });
+    if (String(x[3]).trim()) s.name = String(x[3]).replace(/^'/, '');
+    var lab = Number(x[4]); if (x[1] !== 'attempt' || !lab) return;
+    var L = s.labs[lab] || (s.labs[lab] = { keys: {}, n: 0, best: 0 });
+    var key = x[5] + '|' + x[9]; if (!L.keys[key]) { L.keys[key] = true; L.n++; }
+    L.best = Math.max(L.best, Number(x[6]) || 0);
+    if (!s.last || x[0] > s.last) s.last = x[0];
+  });
+  return Object.keys(S).filter(function (reg) { return Object.keys(S[reg].labs).length; }).map(function (reg) {
+    var s = S[reg], row = [clean(reg), clean(s.name)], sum = 0;
+    [1, 2, 3, 4, 5, 6].forEach(function (l) { var L = s.labs[l] || { n: 0, best: 0 }; row.push(L.n, L.best); if (l < 6) sum += L.best; });
+    row.push(Math.round(sum / 5) / 10, Math.round(s.labs[6] ? s.labs[6].best : 0) / 10, s.last);
+    return row;
+  });
+}
+function writeRows(rows, all) {
+  var res = sheets().res, n = res.getLastRow() - 2;
+  if (all && n > 0) { res.getRange(3, 1, n, COLS).clearContent(); n = 0; }
+  var regs = n > 0 ? res.getRange(3, 1, n, 1).getValues().map(function (v) { return regOf(v[0]); }) : [];
+  rows.forEach(function (row) {
+    var i = regs.indexOf(regOf(row[0]));
+    if (i < 0) { regs.push(regOf(row[0])); i = regs.length - 1; }
+    res.getRange(3 + i, 1, 1, COLS).setValues([row]);
+  });
+  if (regs.length > 1) res.getRange(3, 1, regs.length, COLS).sort(1);
 }`;
 
   /* ---------- public API ---------- */
@@ -2458,7 +2516,7 @@ function doPost(e) {
   ];
   const NAME_OF = pid => (PARTS.K[pid] ? PARTS.K[pid].title : pid);
 
-  /* CAT 6 project: a parts catalogue (prices in KSh, watts = typical maximum draw) and the briefs students spec for. */
+  /* Final project (Lab 6): a parts catalogue (prices in KSh, watts = typical maximum draw) and the briefs students spec for. */
   const DRIVES = [{ id: 'sata256', name: '256 GB SATA SSD', gb: 256, mbs: 550, kind: 'SSD', price: 3500 }, { id: 'nvme512', name: '512 GB NVMe SSD', gb: 512, mbs: 3500, kind: 'SSD', price: 6000 }, { id: 'nvme1t', name: '1 TB NVMe SSD', gb: 1000, mbs: 3500, kind: 'SSD', price: 10000 }, { id: 'hdd1t', name: '1 TB hard disk', gb: 1000, mbs: 150, kind: 'HDD', price: 5000 }, { id: 'hdd2t', name: '2 TB hard disk', gb: 2000, mbs: 150, kind: 'HDD', price: 7500 }];
   const CATALOGUE = [
     { key: 'cpu', label: 'Processor', items: [{ id: 'i3', name: 'Intel Core i3', cores: 4, ghz: 3.6, socket: 'LGA1700', watts: 65, price: 14000 }, { id: 'i5', name: 'Intel Core i5', cores: 6, ghz: 4.4, socket: 'LGA1700', watts: 65, price: 24000 }, { id: 'r5', name: 'AMD Ryzen 5', cores: 6, ghz: 4.6, socket: 'AM5', watts: 65, price: 26000 }, { id: 'r7', name: 'AMD Ryzen 7', cores: 8, ghz: 4.5, socket: 'AM5', watts: 105, price: 42000 }] },
@@ -2634,15 +2692,17 @@ function doPost(e) {
     root.append(h('p', {}, `${student.name} · ${student.reg}`), cards, h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { const c = STORE.progressCode(student.reg); const ta = $('labs-code'); ta.value = c; ta.hidden = false; ta.select(); try { navigator.clipboard.writeText(c); } catch (e) {} } }, 'Copy my progress code'), h('button', { class: 'btn', onclick: () => { student = null; renderHome('enrol'); } }, 'Sign out')), h('textarea', { id: 'labs-code', rows: 3, readonly: '', hidden: '', style: 'width:100%;font:11px var(--mono)' }));
   }
   function lecturerView(root) {
-    // Each lab is a CAT: best score and attempts per CAT, then the average of all five (unattempted = 0) out of 10.
-    const studs = STORE.students();
-    const marks = s => { const cats = LABS5.map(L => ({ L, best: STORE.best(s.reg, L.id), n: STORE.attempts(s.reg).filter(a => a.lab === L.id).length })); const avg = cats.reduce((t, c) => t + (c.best || 0), 0) / cats.length; return { cats, avg: Math.round(avg * 10) / 10, final: Math.round(avg) / 10 }; };
-    const t = h('table', {}, h('thead', {}, h('tr', {}, h('th', { rowspan: 2 }, 'reg no'), h('th', { rowspan: 2 }, 'name'), ...LABS5.map(L => h('th', { colspan: 2 }, 'CAT ' + L.id)), h('th', { rowspan: 2 }, 'Average %'), h('th', { rowspan: 2 }, 'Final /10'), h('th', { rowspan: 2 }, '')), h('tr', {}, ...LABS5.flatMap(() => [h('th', {}, 'Score'), h('th', {}, 'Attempts')]))), h('tbody', {}, ...studs.map(s => { const m = marks(s); return h('tr', {}, h('td', {}, s.reg), h('td', {}, s.name), ...m.cats.flatMap(({ L, best: b, n }) => [h('td', { class: b === null ? '' : b >= PASS ? 'ok' : 'low' }, b === null ? (isClosed(L) ? 'missed' : STORE.progress(s.reg, L.id) ? 'in progress' : '—') : b + '%'), h('td', {}, String(n))]), h('td', {}, m.avg + '%'), h('td', {}, h('b', {}, String(m.final))), h('td', {}, h('button', { class: 'btn', onclick: e => { if (e.target.dataset.armed) { STORE.resetStudent(s.reg); renderHome('lecturer'); } else { e.target.dataset.armed = '1'; e.target.textContent = 'Confirm reset'; } } }, 'Reset'))); })));
-    const summaryCsv = () => { const rows = [['reg no', 'name', ...LABS5.flatMap(L => ['CAT ' + L.id + ' score', 'CAT ' + L.id + ' attempts']), 'average %', 'final /10']]; studs.forEach(s => { const m = marks(s); rows.push([s.reg, s.name, ...m.cats.flatMap(c => [c.best === null ? 0 : c.best, c.n]), m.avg, m.final]); }); return rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'); };
+    // Same layout as the Results tab of the Google Sheet: attempts and best score per lab, Labs 1-5 averaged out of 10
+    // (not attempted counts as 0), and the project marked on its own out of 10.
+    const studs = STORE.students(), head = L => L.always ? 'Project' : 'Lab ' + L.id;
+    const marks = s => { const cats = LABS5.map(L => ({ L, best: STORE.best(s.reg, L.id), n: STORE.attempts(s.reg).filter(a => a.lab === L.id).length })); const labs = cats.filter(c => !c.L.always); const proj = cats.find(c => c.L.always); return { cats, labs10: Math.round(labs.reduce((t, c) => t + (c.best || 0), 0) / labs.length) / 10, proj10: Math.round(proj.best || 0) / 10 }; };
+    const t = h('table', {}, h('thead', {}, h('tr', {}, h('th', { rowspan: 2 }, 'reg no'), h('th', { rowspan: 2 }, 'name'), ...LABS5.map(L => h('th', { colspan: 2 }, head(L))), h('th', { rowspan: 2 }, 'Labs /10'), h('th', { rowspan: 2 }, 'Project /10'), h('th', { rowspan: 2 }, '')), h('tr', {}, ...LABS5.flatMap(() => [h('th', {}, 'Attempts'), h('th', {}, 'Score')]))), h('tbody', {}, ...studs.map(s => { const m = marks(s); return h('tr', {}, h('td', {}, s.reg), h('td', {}, s.name), ...m.cats.flatMap(({ L, best: b, n }) => [h('td', {}, String(n)), h('td', { class: b === null ? '' : b >= PASS ? 'ok' : 'low' }, b === null ? (isClosed(L) ? 'missed' : STORE.progress(s.reg, L.id) ? 'in progress' : '—') : b + '%')]), h('td', {}, h('b', {}, String(m.labs10))), h('td', {}, h('b', {}, String(m.proj10))), h('td', {}, h('button', { class: 'btn', onclick: e => { if (e.target.dataset.armed) { STORE.resetStudent(s.reg); renderHome('lecturer'); } else { e.target.dataset.armed = '1'; e.target.textContent = 'Confirm reset'; } } }, 'Reset'))); })));
+    // Students who have not attempted anything are left out of the export.
+    const summaryCsv = () => { const rows = [['reg no', 'name', ...LABS5.flatMap(L => [head(L) + ' attempts', head(L) + ' score']), 'labs /10', 'project /10']]; studs.forEach(s => { const m = marks(s); if (m.cats.some(c => c.n)) rows.push([s.reg, s.name, ...m.cats.flatMap(c => [c.n, c.best === null ? 0 : c.best]), m.labs10, m.proj10]); }); return rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'); };
     const download = (text, name) => { csv.value = text; csv.hidden = false; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click(); };
     const csv = h('textarea', { rows: 6, readonly: '', style: 'width:100%;font:11px var(--mono)', hidden: '' });
     const codes = h('textarea', { rows: 4, placeholder: 'Paste the progress codes students submitted, one per line', style: 'width:100%;font:11px var(--mono)' });
-    root.append(h('p', { class: 'muted' }, `${studs.length} student${studs.length === 1 ? '' : 's'} on this machine${STORE.hasFile() ? ' and in ' + STORE.fileName() : ''}. Each lab is a CAT: best score and number of attempts; green = passed. Final /10 is the average of all six CATs (not attempted counts as 0).`), t, h('p', { class: 'muted' }, 'Deadlines (EAT): ' + LABS5.map(L => `Lab ${L.id} ${dueText(L)}${isClosed(L) ? ' (closed)' : ''}`).join(' · ')), h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => download(summaryCsv(), 'coa-cat-marks.csv') }, 'Export marks (CSV)'), h('button', { class: 'btn', onclick: () => download(STORE.csv(), 'coa-all-attempts.csv') }, 'Export all attempts (CSV)'), h('button', { class: 'btn', onclick: () => { const text = STORE.markdown(); csv.value = text; csv.hidden = false; } }, 'Show records.md')), csv,
+    root.append(h('p', { class: 'muted' }, `${studs.length} student${studs.length === 1 ? '' : 's'} on this machine${STORE.hasFile() ? ' and in ' + STORE.fileName() : ''}. Attempts and best score per lab; green = passed. Labs /10 is the average of Labs 1 to 5 (not attempted counts as 0); the project is marked on its own out of 10.`), t, h('p', { class: 'muted' }, 'Deadlines (EAT): ' + LABS5.map(L => `Lab ${L.id} ${dueText(L)}${isClosed(L) ? ' (closed)' : ''}`).join(' · ')), h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => download(summaryCsv(), 'coa-cat-marks.csv') }, 'Export marks (CSV)'), h('button', { class: 'btn', onclick: () => download(STORE.csv(), 'coa-all-attempts.csv') }, 'Export all attempts (CSV)'), h('button', { class: 'btn', onclick: () => { const text = STORE.markdown(); csv.value = text; csv.hidden = false; } }, 'Show records.md')), csv,
       h('h3', {}, 'Add students’ progress codes'), codes, h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { const r = STORE.importCodes(codes.value); renderHome('lecturer'); $('labs-body').querySelector('.codes-msg').textContent = `${r.ok} code${r.ok === 1 ? '' : 's'} read` + (r.bad ? `, ${r.bad} could not be read.` : '.'); } }, 'Add codes'), h('span', { class: 'muted codes-msg' })));
   }
   function settingsView(root) {
@@ -2715,7 +2775,7 @@ function doPost(e) {
     }
     const score = Math.min(100, total()), passed = score >= PASS; const row = STORE.recordAttempt(student.reg, run.L.id, score, passed, run.started);
     const nextL = LABS5.find(x => x.id === run.L.id + 1 && !x.always); const root = $('task-body'); root.innerHTML = '';
-    root.append(h('div', { class: 'result ' + (passed ? 'pass' : 'fail') }, h('b', {}, `${score}%`), h('span', {}, passed ? 'PASSED' : `not passed — ${PASS}% needed`)), h('p', {}, passed ? (nextL ? `${nextL.title} is now unlocked.` : run.L.always ? 'Project submitted. Your best score counts as CAT 6.' : 'That was the last lab. Remember the final project if you have not done it yet.') : 'Have another go: a fresh variant of the same lab is generated each attempt.'), h('div', { class: 'facts' }, h('div', { class: 'fact' }, h('span', {}, 'attempt'), h('b', {}, row.attempt)), h('div', { class: 'fact' }, h('span', {}, 'time'), h('b', {}, elapsed())), h('div', { class: 'fact' }, h('span', {}, 'best so far'), h('b', {}, STORE.best(student.reg, run.L.id) + '%'))),
+    root.append(h('div', { class: 'result ' + (passed ? 'pass' : 'fail') }, h('b', {}, `${score}%`), h('span', {}, passed ? 'PASSED' : `not passed — ${PASS}% needed`)), h('p', {}, passed ? (nextL ? `${nextL.title} is now unlocked.` : run.L.always ? 'Project submitted. Your best score is your project mark.' : 'That was the last lab. Remember the final project if you have not done it yet.') : 'Have another go: a fresh variant of the same lab is generated each attempt.'), h('div', { class: 'facts' }, h('div', { class: 'fact' }, h('span', {}, 'attempt'), h('b', {}, row.attempt)), h('div', { class: 'fact' }, h('span', {}, 'time'), h('b', {}, elapsed())), h('div', { class: 'fact' }, h('span', {}, 'best so far'), h('b', {}, STORE.best(student.reg, run.L.id) + '%'))),
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { $('task').hidden = true; if (run.L.id <= 2 || run.buildSetup) APP().benchView(false); run = null; APP().labBuild(false); openLabs(); } }, 'Back to my labs')));
     APP().labBuild(false);
   }
