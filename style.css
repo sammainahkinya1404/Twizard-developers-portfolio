@@ -223,10 +223,7 @@ p {
   font-size: clamp(2.5rem, 6vw, 4rem);
   font-weight: 800;
   margin-bottom: 16px;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text-primary);
 }
 
 .hero-alias {
@@ -1298,10 +1295,6 @@ html {
   font-weight: 800;
   color: var(--text-primary);
   margin-bottom: 16px;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 
 .blog-hero-subtitle {
@@ -1966,6 +1959,9 @@ body.light-mode .hljs-title.class_ {
 .timeline-section {
   background: var(--bg-primary);
   padding: 100px 0;
+  /* the slide-in animation starts cards off to the side; keep that from widening the page on phones */
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .timeline {
@@ -2201,7 +2197,7 @@ body.light-mode .hljs-title.class_ {
   left: 0;
   height: 3px;
   width: 0%;
-  background: linear-gradient(90deg, #667eea, #764ba2);
+  background: var(--accent);
   z-index: 100001;
   transition: width 0.1s linear;
 }
