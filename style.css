@@ -503,6 +503,42 @@ p {
   margin-bottom: 20px;
 }
 
+.project-facts {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+}
+
+.project-facts li {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  padding-left: 14px;
+  border-left: 2px solid var(--accent);
+  margin-bottom: 10px;
+}
+
+.project-facts strong {
+  color: var(--text-primary);
+}
+
+.timeline-desc a,
+.timeline-list a {
+  color: var(--accent);
+}
+
+.timeline-list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.timeline-list li {
+  margin-bottom: 6px;
+}
+
 .project-tags {
   display: flex;
   flex-wrap: wrap;
