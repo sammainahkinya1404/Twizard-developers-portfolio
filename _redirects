@@ -1,0 +1,7 @@
+# The blog was retired in December 2026. Project write-ups moved to /projects/; other old links go home.
+/blog/posts/building-tradingagents-for-the-nse.html              /projects/tradingagents-nse/  301
+/blog/posts/building-tradingagents-for-the-nse                   /projects/tradingagents-nse/  301
+/blog/posts/Automating-Financial-Statement-Audits-with-LLMs.html /projects/llm-auditor/        301
+/blog/posts/Automating-Financial-Statement-Audits-with-LLMs      /projects/llm-auditor/        301
+/blog/*    /    301
+/series/*  /    301

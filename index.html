@@ -6,7 +6,7 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Samson Kinyanjui | AI / Software Developer (Sammainah)</title>
-  <meta name="description" content="Portfolio and technical blog of Samson Kinyanjui (Sammainah), an AI / Software Developer in Nairobi, Kenya building tax and compliance software and self-hosted LLM systems.">
+  <meta name="description" content="Samson Kinyanjui (Sammainah), an AI / Software Developer in Nairobi, Kenya building tax and compliance software and self-hosted LLM systems.">
   <meta name="keywords" content="Sammainah, Samson Kinyanjui, Machine Learning, AI, Software Developer, Nairobi, Kenya, LLM, LangGraph, FastAPI, React, Next.js">
   <meta name="author" content="Samson Kinyanjui">
   <link rel="canonical" href="https://sammainah.com/">
@@ -89,7 +89,6 @@
         <li class="nav-item"><a class="nav-link" href="#my-works">Projects</a></li>
         <li class="nav-item"><a class="nav-link" href="#timeline">Experience</a></li>
         <li class="nav-item"><a class="nav-link" href="#publications">Publications</a></li>
-        <li class="nav-item"><a class="nav-link" href="blog/index.html">Posts</a></li>
         <li class="nav-item"><a class="nav-link" href="now.html">Now</a></li>
         <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
         <li class="nav-item">
@@ -311,7 +310,7 @@
           <span class="tag">Next.js</span>
         </div>
         <div class="project-actions">
-          <a href="blog/posts/building-tradingagents-for-the-nse.html" class="project-link">Read the case study <i class="fas fa-arrow-right"></i></a>
+          <a href="projects/tradingagents-nse/" class="project-link">Read the case study <i class="fas fa-arrow-right"></i></a>
         </div>
         <p class="paper-ref">Based on <a href="https://arxiv.org/abs/2412.20138" target="_blank" rel="noopener">arXiv:2412.20138</a></p>
       </div>
@@ -334,7 +333,7 @@
           <span class="tag">Next.js</span>
         </div>
         <div class="project-actions">
-          <a href="blog/posts/Automating-Financial-Statement-Audits-with-LLMs.html" class="project-link">Read the case study <i class="fas fa-arrow-right"></i></a>
+          <a href="projects/llm-auditor/" class="project-link">Read the case study <i class="fas fa-arrow-right"></i></a>
         </div>
         <p class="paper-ref">Based on <a href="https://arxiv.org/abs/2506.17282" target="_blank" rel="noopener">arXiv:2506.17282</a></p>
       </div>
@@ -431,139 +430,6 @@
       </div>
     </div>
     
-  </div>
-</section>
-
-<!-- Blog Preview Section -->
-<section id="blog" class="blog-section">
-  <div class="container">
-    <div class="text-center mb-5">
-      <h2 class="section-heading" data-aos="fade-up">Latest from the Blog</h2>
-      <p class="text-muted">AI/ML paper breakdowns, implementations, and research notes.</p>
-    </div>
-
-    <a href="series/ai-engineer-path/index.html" class="series-banner" data-aos="fade-up" style="text-decoration:none;">
-      <div class="series-banner-text">
-        <p class="series-banner-eyebrow">10-part series</p>
-        <h3 class="series-banner-title">The AI Engineer's Path</h3>
-        <p class="series-banner-desc">Python fundamentals through to a self-hosted, fine-tuned, quantized RAG service. Each part builds on the last.</p>
-      </div>
-      <span class="btn btn-outline-accent">View series <i class="fas fa-arrow-right ml-2"></i></span>
-    </a>
-
-    <div class="blog-grid">
-      <!-- AI Engineer Path: Part 10 -->
-      <a href="blog/posts/ai-path-10-scaling-ai-systems.html" class="blog-card" data-aos="fade-up">
-        <div class="blog-card-content">
-          <div class="blog-card-meta">
-            <span class="blog-date">May 3, 2026</span>
-            <span class="blog-category">Tutorial</span>
-          </div>
-          <h3 class="blog-card-title">Part 10: Scaling AI Systems</h3>
-          <p class="blog-card-excerpt">The series finale: concurrency patterns, caching at every layer, structured logging, monitoring, graceful degradation, and a shipping checklist.</p>
-          <div class="blog-card-tags">
-            <span class="blog-tag">AI Engineer Path</span>
-            <span class="blog-tag">Scaling</span>
-            <span class="blog-tag">Production</span>
-          </div>
-          <span class="blog-read-more">Read more <i class="fas fa-arrow-right"></i></span>
-        </div>
-      </a>
-
-      <!-- Blog Card: Audio-Video Diffusion -->
-      <a href="blog/posts/audio-video-diffusion-single-gpu.html" class="blog-card" data-aos="fade-up">
-        <div class="blog-card-content">
-          <div class="blog-card-meta">
-            <span class="blog-date">May 3, 2026</span>
-            <span class="blog-category">Deep Dive</span>
-          </div>
-          <h3 class="blog-card-title">Running a 22B Audio-Video Diffusion Model on a Single GPU</h3>
-          <p class="blog-card-excerpt">Fitting a 22B audio-video diffusion model into a GPU budget shared with an LLM stack &mdash; FP8 quantisation, tiled VAE decode, subprocess VRAM isolation.</p>
-          <div class="blog-card-tags">
-            <span class="blog-tag">Diffusion</span>
-            <span class="blog-tag">FP8</span>
-            <span class="blog-tag">Blackwell</span>
-          </div>
-          <span class="blog-read-more">Read more <i class="fas fa-arrow-right"></i></span>
-        </div>
-      </a>
-
-      <!-- Blog Card: Graceful Degradation -->
-      <a href="blog/posts/graceful-degradation-ai-products.html" class="blog-card" data-aos="fade-up">
-        <div class="blog-card-content">
-          <div class="blog-card-meta">
-            <span class="blog-date">May 3, 2026</span>
-            <span class="blog-category">Implementation</span>
-          </div>
-          <h3 class="blog-card-title">Designing a Consumer-Tier AI Product That Degrades Gracefully</h3>
-          <p class="blog-card-excerpt">The default LLM product pattern propagates inference failures to the user. For consumer purchase flows, that's the wrong default. Here's the inversion.</p>
-          <div class="blog-card-tags">
-            <span class="blog-tag">AI Products</span>
-            <span class="blog-tag">System Design</span>
-            <span class="blog-tag">LLM</span>
-          </div>
-          <span class="blog-read-more">Read more <i class="fas fa-arrow-right"></i></span>
-        </div>
-      </a>
-
-      <!-- Blog Card: Hybrid-RAG -->
-      <a href="blog/posts/hybrid-rag-statutory-qa.html" class="blog-card" data-aos="fade-up">
-        <div class="blog-card-content">
-          <div class="blog-card-meta">
-            <span class="blog-date">May 3, 2026</span>
-            <span class="blog-category">Implementation</span>
-          </div>
-          <h3 class="blog-card-title">Building a Hybrid-RAG Assistant That Doesn't Hallucinate Statute</h3>
-          <p class="blog-card-excerpt">A chat assistant grounded in ~1,600 chunks of primary legislation &mdash; hybrid retrieval, careful chunking, and the parser bug that taught me to validate chunks first.</p>
-          <div class="blog-card-tags">
-            <span class="blog-tag">RAG</span>
-            <span class="blog-tag">Qdrant</span>
-            <span class="blog-tag">Hybrid Retrieval</span>
-          </div>
-          <span class="blog-read-more">Read more <i class="fas fa-arrow-right"></i></span>
-        </div>
-      </a>
-
-      <!-- Blog Card: Structured Document Generator -->
-      <a href="blog/posts/structured-llm-document-generator.html" class="blog-card" data-aos="fade-up">
-        <div class="blog-card-content">
-          <div class="blog-card-meta">
-            <span class="blog-date">May 3, 2026</span>
-            <span class="blog-category">Implementation</span>
-          </div>
-          <h3 class="blog-card-title">Generating Long-Form Compliance Documents with a Single LLM Call Pipeline</h3>
-          <p class="blog-card-excerpt">Why big-prompt generation breaks at scale, and how I rebuilt my document generator as a pipeline of small typed LLM calls.</p>
-          <div class="blog-card-tags">
-            <span class="blog-tag">LLM</span>
-            <span class="blog-tag">vLLM</span>
-            <span class="blog-tag">LoRA</span>
-          </div>
-          <span class="blog-read-more">Read more <i class="fas fa-arrow-right"></i></span>
-        </div>
-      </a>
-
-      <!-- AI Engineer Path: Part 9 -->
-      <a href="blog/posts/ai-path-09-knowledge-distillation.html" class="blog-card" data-aos="fade-up">
-        <div class="blog-card-content">
-          <div class="blog-card-meta">
-            <span class="blog-date">May 2, 2026</span>
-            <span class="blog-category">Tutorial</span>
-          </div>
-          <h3 class="blog-card-title">Part 9: Knowledge Distillation</h3>
-          <p class="blog-card-excerpt">Distil a fine-tuned 4B teacher into a 1.5B student via synthetic data &mdash; with quality-control filters and an honest eval against the teacher.</p>
-          <div class="blog-card-tags">
-            <span class="blog-tag">AI Engineer Path</span>
-            <span class="blog-tag">Distillation</span>
-            <span class="blog-tag">Synthetic Data</span>
-          </div>
-          <span class="blog-read-more">Read more <i class="fas fa-arrow-right"></i></span>
-        </div>
-      </a>
-    </div>
-
-    <div class="text-center mt-5">
-      <a href="blog/index.html" class="btn btn-outline-accent">View All Posts <i class="fas fa-arrow-right ml-2"></i></a>
-    </div>
   </div>
 </section>
 
