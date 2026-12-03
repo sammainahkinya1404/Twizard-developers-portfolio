@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>County Audit Findings</title>
+<meta name="description" content="Search every finding in the Auditor-General's reports on Kenya's 47 county governments, with a link to the page in the report.">
+<link rel="canonical" href="https://sammainah.com/audit/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sammainah.com/audit/">
+<meta property="og:title" content="County Audit Findings">
+<meta property="og:description" content="Search every finding in the Auditor-General's reports on Kenya's 47 county governments, with a link to the page in the report.">
+<meta name="twitter:card" content="summary">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="e3916741-baa8-477b-83b1-621f1e7e0ad9"></script>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1f21; --muted: #5d6166; --line: #e2e2de;
+    --accent: #0b6e4f; --accent-soft: #e3f1ec; --mark: #fff1b8; --warn-bg: #fff7e0; --warn-line: #e9cf7a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131517; --panel: #1b1e21; --text: #e8e8e6; --muted: #a2a6ab; --line: #2d3136;
+            --accent: #5fc7a2; --accent-soft: #1d3a31; --mark: #5c4b0f; --warn-bg: #2a2410; --warn-line: #6b5a1d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 16px; }
+  .note { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 10px 14px; font-size: .9rem; margin-bottom: 20px; }
+  .controls { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .controls input, .controls select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: .95rem; }
+  @media (max-width: 760px) { .controls { grid-template-columns: 1fr 1fr; } .controls .search { grid-column: 1 / -1; } }
+  .summary { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 16px; color: var(--muted); font-size: .9rem; }
+  .summary b { color: var(--text); }
+  .chip { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .85rem; cursor: pointer; }
+  .chip:hover { border-color: var(--accent); }
+  .chip.on { background: var(--accent-soft); border-color: var(--accent); }
+  .chip i { font-style: normal; color: var(--muted); margin-left: 4px; }
+  .list { display: grid; gap: 8px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .card > button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; cursor: pointer; }
+  .card > button:focus-visible { outline: 2px solid var(--accent); border-radius: 10px; }
+  .meta { color: var(--muted); font-size: .82rem; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .title { font-weight: 600; margin-top: 2px; }
+  .tag { display: inline-block; background: var(--accent-soft); color: var(--text); border-radius: 4px; padding: 0 6px; font-size: .78rem; }
+  .body { border-top: 1px solid var(--line); padding: 12px 14px 14px; }
+  .body p { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .body mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+  .source { font-size: .88rem; color: var(--muted); margin-bottom: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions a, .actions button { font: inherit; font-size: .88rem; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; text-decoration: none; cursor: pointer; }
+  .related { margin-top: 14px; font-size: .9rem; }
+  .related h4 { margin: 0 0 4px; font-size: .9rem; }
+  .related ul { margin: 0; padding-left: 18px; }
+  .related a { color: var(--accent); }
+  .more { display: block; margin: 16px auto 0; }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  footer { margin-top: 40px; color: var(--muted); font-size: .85rem; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>County Audit Findings</h1>
+  <p class="lede">Every finding in the Auditor-General's reports on Kenya's 47 county governments, searchable, with a link to the page in the report.</p>
+  <div class="note"><b>Read with care.</b> These are findings reported by the Auditor-General, not proven wrongdoing. Many are answered or resolved later before the County Public Accounts Committee. Quote the report and its paragraph when you share one. Categories are a first automatic draft from the titles and can be wrong.</div>
+
+  <div class="controls">
+    <input class="search" id="q" type="search" placeholder="Search: e.g. stalled hospital, casuals, Kshs, pending bills" aria-label="Search findings">
+    <select id="vol" aria-label="Report"></select>
+    <select id="county" aria-label="County"></select>
+    <select id="part" aria-label="Section"></select>
+    <select id="cat" aria-label="Category"></select>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div class="list" id="list"></div>
+  <button class="chip more" id="more" hidden>Show more</button>
+
+  <footer>
+    Source: Office of the Auditor-General, Kenya: reports on the County Governments. Findings were split out of the PDFs automatically and spot-checked by hand; if something looks wrong, the page link takes you to the original.
+    Part of a research project on reading public audit reports with small, local AI models, by <a href="/">Samson Kinyanjui</a>.
+  </footer>
+</div>
+
+<script>
+const CATS = {
+  projects: 'Projects (stalled, incomplete, unused)', wage_bill_payroll: 'Wage bill and payroll', financial_reporting: 'Financial reporting errors',
+  staffing_compliance: 'Staffing and recruitment', procurement: 'Procurement', unsupported_expenditure: 'Unsupported spending',
+  budget_execution: 'Budget execution', governance_controls: 'Governance and controls', assets: 'Assets', pending_bills: 'Pending bills',
+  prior_year_matters: 'Unresolved prior-year matters', transfers_grants: 'Transfers and grants', cash_imprest_banking: 'Cash, imprests and banking',
+  revenue: 'Own-source revenue', statutory_deductions: 'Unremitted deductions', other: 'Other'
+};
+const PAGE = 40;
+const $ = id => document.getElementById(id);
+let D, rows = [], shown = PAGE, open = null;
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) e[k] = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v); }
+  kids.flat().forEach(k => e.append(k)); return e;
+}
+const volName = v => `${D.volumes[v].volume.replace(/ Vol \d+$/, '')} ${D.volumes[v].year}`;
+const fid = f => `${D.volumes[f.volume].id}:${f.county}:${f.para}`;
+const words = s => new Set(s.toLowerCase().match(/[a-z]{4,}/g) || []);
+
+function options(sel, list, all) {
+  sel.replaceChildren(el('option', { value: '' }, all), ...list.map(([v, t]) => el('option', { value: v }, t)));
+}
+
+async function init() {
+  D = await (await fetch('data.json')).json();
+  const F = D.fields;
+  rows = D.findings.map((r, i) => { const o = { i }; F.forEach((k, j) => o[k] = r[j]); o.hay = (o.title + ' ' + o.text + ' ' + o.county).toLowerCase(); o.w = words(o.title); return o; });
+  options($('vol'), D.volumes.map((v, i) => [i, volName(i)]), 'All reports');
+  options($('county'), [...new Set(rows.map(r => r.county))].sort().map(c => [c, c]), 'All 47 counties');
+  options($('part'), Object.entries(D.parts), 'All sections');
+  options($('cat'), Object.entries(CATS), 'All categories');
+  ['q', 'vol', 'county', 'part', 'cat'].forEach(id => $(id).addEventListener('input', () => { shown = PAGE; open = null; render(); save(); }));
+  $('more').onclick = () => { shown += PAGE; render(); };
+  load(); render();
+  // a shared link opened while the page is already open only changes the hash; apply it
+  addEventListener('hashchange', () => { ['q', 'vol', 'county', 'part', 'cat'].forEach(id => $(id).value = ''); open = null; shown = PAGE; load(); render(); document.querySelector('.card.is-open')?.scrollIntoView({ block: 'start' }); });
+  if (open) setTimeout(() => document.querySelector('.card.is-open')?.scrollIntoView({ block: 'start' }), 0);
+}
+
+function filtered() {
+  const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const v = $('vol').value, c = $('county').value, p = $('part').value, k = $('cat').value;
+  return rows.filter(r => (v === '' || r.volume === +v) && (!c || r.county === c) && (!p || r.part === p) && (!k || r.category === k) && q.every(t => r.hay.includes(t)));
+}
+
+function render() {
+  const list = filtered();
+  const counties = new Set(list.map(r => r.county)).size;
+  const byCat = {}; list.forEach(r => byCat[r.category] = (byCat[r.category] || 0) + 1);
+  const k = $('cat').value;
+  $('summary').replaceChildren(
+    el('span', {}, el('b', {}, list.length.toLocaleString()), ` finding${list.length === 1 ? '' : 's'} in `, el('b', {}, counties), ` count${counties === 1 ? 'y' : 'ies'}`),
+    ...Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([c, n]) =>
+      el('button', { class: 'chip' + (k === c ? ' on' : ''), onclick: () => { $('cat').value = k === c ? '' : c; shown = PAGE; open = null; render(); save(); } }, CATS[c] || c, el('i', {}, n))));
+  if (!list.length) { $('list').replaceChildren(el('div', { class: 'empty' }, 'No findings match. Try fewer words or another county.')); $('more').hidden = true; return; }
+  $('list').replaceChildren(...list.slice(0, shown).map(card));
+  $('more').hidden = list.length <= shown;
+  $('more').textContent = `Show more (${(list.length - shown).toLocaleString()} left)`;
+}
+
+function card(r) {
+  const isOpen = open === fid(r);
+  const head = el('button', { 'aria-expanded': isOpen, onclick: () => { open = isOpen ? null : fid(r); render(); save(); } },
+    el('div', { class: 'meta' }, el('span', {}, r.county), el('span', {}, volName(r.volume)), el('span', {}, `para ${r.para}`), el('span', { class: 'tag' }, CATS[r.category] || r.category)),
+    el('div', { class: 'title' }, r.title));
+  const c = el('div', { class: 'card' + (isOpen ? ' is-open' : '') }, head);
+  if (isOpen) c.append(body(r));
+  return c;
+}
+
+function highlight(text) {
+  const p = el('p'); const terms = $('q').value.trim().split(/\s+/).filter(t => t.length > 2).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const rx = new RegExp(`(Kshs?\\.?\\s?[\\d,]+(?:\\.\\d+)?${terms.length ? '|' + terms.join('|') : ''})`, 'gi');
+  let last = 0; for (const m of text.matchAll(rx)) { p.append(text.slice(last, m.index), el('mark', {}, m[0])); last = m.index + m[0].length; }
+  p.append(text.slice(last)); return p;
+}
+
+function body(r) {
+  const v = D.volumes[r.volume], page = r.pages[0];
+  const pages = r.pages.length > 1 ? `pages ${r.pages[0]}–${r.pages[r.pages.length - 1]}` : `page ${page}`;
+  const cite = `Auditor-General, Kenya. Report on the County Governments, ${v.volume}, ${v.year}. County ${r.entity_type === 'assembly' ? 'Assembly' : 'Executive'} of ${r.county}, paragraph ${r.para}, PDF ${pages}.`;
+  const copy = el('button', { onclick: e => { navigator.clipboard?.writeText(`"${r.title}" (${cite})`).then(() => { e.target.textContent = 'Copied'; }).catch(() => {}); } }, 'Copy citation');
+  const link = el('button', { onclick: e => { navigator.clipboard?.writeText(location.href).then(() => { e.target.textContent = 'Link copied'; }).catch(() => {}); } }, 'Copy link to this finding');
+  const b = el('div', { class: 'body' },
+    r.text ? highlight(r.text) : el('p', {}, '(This heading has no text of its own in the report.)'),
+    el('div', { class: 'source' }, `${D.parts[r.part] || r.part}${r.subsection ? ' · ' + r.subsection : ''} · ${cite}`),
+    el('div', { class: 'actions' }, el('a', { href: `${v.url}#page=${page}`, target: '_blank', rel: 'noopener' }, `Open the report at ${pages}`), copy, link));
+  const rel = related(r);
+  if (rel.length) b.append(el('div', { class: 'related' }, el('h4', {}, `Similar findings for the same County ${r.entity_type === 'assembly' ? 'Assembly' : 'Executive'} in other years`),
+    el('ul', {}, rel.map(o => el('li', {}, el('a', { href: '#', onclick: e => { e.preventDefault(); $('vol').value = ''; $('county').value = o.county; $('q').value = ''; $('part').value = ''; $('cat').value = ''; open = fid(o); shown = 100000; render(); save(); document.querySelector('.card.is-open')?.scrollIntoView({ block: 'start' }); } }, `${volName(o.volume)}: ${o.title}`))))));
+  return b;
+}
+
+function related(r) {
+  // same county, other report, title sharing most of its words: a hint of a recurring problem, not a match
+  const out = [];
+  for (const o of rows) {
+    if (o.county !== r.county || o.entity_type !== r.entity_type || o.volume === r.volume || !r.w.size) continue;
+    let both = 0; r.w.forEach(w => { if (o.w.has(w)) both++; });
+    const score = both / Math.max(r.w.size, o.w.size);
+    if (score >= 0.6) out.push([score, o]);
+  }
+  return out.sort((a, b) => b[0] - a[0]).slice(0, 5).map(x => x[1]);
+}
+
+function save() {
+  const s = new URLSearchParams();
+  [['q', 'q'], ['vol', 'r'], ['county', 'c'], ['part', 's'], ['cat', 'k']].forEach(([id, k]) => { if ($(id).value) s.set(k, $(id).value); });
+  if (open) s.set('f', open);
+  history.replaceState(null, '', s.toString() ? '#' + s : location.pathname);
+}
+function load() {
+  const s = new URLSearchParams(location.hash.slice(1));
+  [['q', 'q'], ['vol', 'r'], ['county', 'c'], ['part', 's'], ['cat', 'k']].forEach(([id, k]) => { if (s.has(k)) $(id).value = s.get(k); });
+  if (s.has('f')) { open = s.get('f'); shown = 100000; }
+}
+init().catch(e => { $('list').replaceChildren(el('div', { class: 'empty' }, 'Could not load the findings. If you opened this file directly, run a local server instead: python -m http.server --directory web')); console.error(e); });
+</script>
+</body>
+</html>
